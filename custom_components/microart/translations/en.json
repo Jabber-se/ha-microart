@@ -78,13 +78,17 @@
           "power_assist_pmax": "Grid Power Limit (PowerAssist)"
         }
       },
-      "map_charger_mode": { 
+      "map_charger_mode": {
         "name": "Charger Mode",
         "state": {
           "no_charging": "No Charging",
-          "stage_1": "Charge Required (Stage 1)",
-          "stage_2": "Absorption (Stage 2)",
-          "float_charging": "Float Charging"
+          "charge_required": "Charge Required",
+          "bulk": "Bulk",
+          "absorption": "Absorption",
+          "float": "Float",
+          "storage": "Storage",
+          "equalization": "Equalization",
+          "charged": "Charged"
         }
       },
       "map_grid_energy": { "name": "Grid Energy" },
