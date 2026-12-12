@@ -367,19 +367,46 @@ class MicroArtSensor(SensorEntity):
             except (ValueError, TypeError):
                 return f"Error code ({state})"
 
-        # ПЕРЕВОД СТАТУСА ЗАРЯДНОГО УСТРОЙСТВА (_Status_Char) В ТЕКСТ
+        # ПЕРЕВОД СТАТУСА ЗАРЯДНОГО УСТРОЙСТВА (_Status_Char) В ОБЩЕПРИНЯТЫЕ СТАДИИ
         if self._variable == "map_charger_mode":
-            charger_map = {
-                0: "No charging",
-                6: "Stage 1 charging required",
-                14: "Stage 2 charging",
-                15: "Float charging"
-            }
             try:
                 code = int(float(state))
-                return charger_map.get(code, f"Unknown Stage ({code})")
+                data = self._fetcher.data if isinstance(self._fetcher.data, dict) else {}
+                map_mode = str(data.get("_MODE", ""))
+                buf_24h = str(data.get("_fl_UAccChBUF_24h", "0"))
+
+                # 1. Режим хранения (снижение на 1В через 24ч в буфере)
+                if buf_24h == "1" and code in (0, 7, 15):
+                    return "Storage"
+
+                # 2. Код 2: если МАП заряжает (_MODE == "4") — это 1-я ступень (Bulk), иначе ожидание заряда
+                if code == 2:
+                    return "Bulk" if map_mode == "4" else "Charge required"
+
+                # 3. Проверенные на практике стадии
+                charger_map = {
+                    0: "No charging",
+                    3: "Equalization",
+                    6: "Bulk",
+                    7: "Storage",
+                    12: "Charged",
+                    14: "Absorption",
+                    15: "Float",
+                }
+                if code in charger_map:
+                    return charger_map[code]
+
+                # 4. Запасной битовый разбор на случай редких промежуточных значений
+                if code & 1:
+                    return "Float"
+                if code & 8:
+                    return "Absorption"
+                if code & 4:
+                    return "Bulk"
+
+                return f"Unknown ({code})"
             except (ValueError, TypeError):
-                return f"Error code ({state})"
+                return f"Error ({state})"
 
         # Для всех остальных стандартных числовых значений (Вольты, Амперы, Герцы)
         try:
